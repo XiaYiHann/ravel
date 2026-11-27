@@ -24,6 +24,10 @@ python -m ravel.actionability replay --seed 20260730
 python -m ravel.actionability audit --seed 20260730
 ```
 
+`smoke` and `audit` return exit code 1 when a reported check fails, while keeping
+the JSON diagnostics on stdout. Exit code 0 confirms only their declared checks;
+`replay` reports a synthetic measurement and does not certify a scientific claim.
+
 The public contract uses sealed, pairwise-disjoint calibration, candidate and
 evaluation panels; a declared `true-q + oracle-U` synthetic selector; one mean
 joint update; held-out target-loss utility; exact or common-random-number Monte
@@ -50,6 +54,13 @@ python -m pytest -q
 
 The package uses a `src/` layout. See [the architecture note](docs/architecture.md)
 and [data boundary](docs/data-boundary.md) for the public surface.
+
+For an existing NumPy environment without pytest, the focused CLI-status and
+mean-update checks can also run with the standard library:
+
+```bash
+PYTHONPATH=src python -m unittest discover -s tests -p test_cli_status.py
+```
 
 ## License
 

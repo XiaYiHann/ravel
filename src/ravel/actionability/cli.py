@@ -36,12 +36,15 @@ def smoke(seed: int) -> dict[str, object]:
     uniforms = global_candidate_uniforms(len(world.candidate_q), 4096, world_seed=seed)
     monte_carlo = joint_expected_utility_mc(world.base_weight, world.candidate_d[selected[:4]], world.candidate_q[selected[:4]], world.eval_d, world.eval_labels, uniforms=uniforms[:, selected[:4]])
     c, a, e = set(world.panel.calib_ids), set(world.panel.candidate_ids), set(world.panel.eval_ids)
-    return {
-        "status": "pass",
+    checks = {
         "panel_disjoint": not bool(c & a or c & e or a & e),
         "b1_shape_matches": single.shape == world.base_weight.shape,
-        "exact_mc_gap": abs(exact.J_q - monte_carlo.J_q),
         "exact_mc_agree_within_0_003": abs(exact.J_q - monte_carlo.J_q) < 0.003,
+    }
+    return {
+        "status": "pass" if all(checks.values()) else "fail",
+        **checks,
+        "exact_mc_gap": abs(exact.J_q - monte_carlo.J_q),
         "selector_condition": "true_q_plus_oracle_U_from_heldout_E",
     }
 
@@ -75,6 +78,10 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     output = smoke(args.seed) if args.command == "smoke" else replay_summary(args.seed) if args.command == "replay" else audit(args.seed)
     print(json.dumps(_jsonable(output), indent=2, sort_keys=True))
+    if args.command == "smoke":
+        return 0 if output["status"] == "pass" else 1
+    if args.command == "audit":
+        return 0 if output["passes"] else 1
     return 0
 
 
